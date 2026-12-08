@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::input::Key8;
 
+#[derive(Debug)]
 pub struct Dict {
 	entries: HashMap<Vec<Key8>, String>,
 }
@@ -29,14 +30,8 @@ impl Default for Dict {
 }
 
 impl Dict {
-	pub fn translate(self, keys: Vec<Key8>, last_char: &char) -> Option<String> {
-		self.entries.get(&keys).cloned().map(|word| {
-			if !"_-([ ".contains(*last_char) {
-				word
-			} else {
-				format!(" {word}")
-			}
-		})
+	pub fn translate(&self, keys: &[Key8]) -> Option<String> {
+		self.entries.get(keys).cloned()
 	}
 }
 
