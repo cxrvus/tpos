@@ -88,7 +88,7 @@ const ALT_WORDS: [(&str, Word); 7] = [
 	("sewil", Word("sewi1", "\u{F198C}")),
 ];
 
-const WORDS: [Word; 162] = [
+const WORDS: [Word; 163] = [
 	Word("a", "\u{F1900}"),
 	Word("akesi", "\u{F1901}"),
 	Word("ala", "\u{F1902}"),
@@ -247,7 +247,9 @@ const WORDS: [Word; 162] = [
 	Word("unu", "\u{F19B6}"),
 	Word("usawi", "\u{F19B7}"),
 	Word("wa", "\u{F19B8}"),
-	// alternative forms:
+	// alternate spellings:
+	Word("ali", "\u{F1904}"),
+	// alternate forms:
 	Word("ni1", "\u{F1989}"),
 	Word("ni2", "\u{F198A}"),
 	Word("ni3", "\u{F198B}"),
