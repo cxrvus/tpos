@@ -91,7 +91,7 @@ impl Input<Key8> for Key8Context {
 					input_preview.push('*');
 				} else if key.is_space() {
 					let word = dict
-						.decode_key8(&self.key_buffer)
+						.get_word_key8(&self.key_buffer)
 						.ok_or_else(|| anyhow!("nimi ala"))?
 						.latin()
 						.to_owned();
