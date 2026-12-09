@@ -90,8 +90,10 @@ impl InputContext {
 				} else if key.is_space() {
 					let mut word = self
 						.dict
-						.translate(&self.key_buffer)
-						.ok_or_else(|| anyhow!("nimi ala"))?;
+						.decode_keys(&self.key_buffer)
+						.ok_or_else(|| anyhow!("nimi ala"))?
+						.latin()
+						.to_owned();
 
 					if !"_-([ \n".contains(last_char) {
 						word = format!(" {word}");
