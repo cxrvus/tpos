@@ -1,5 +1,7 @@
-use crate::{dict::Dict, input::Input};
-use anyhow::{Result, anyhow};
+use crate::{
+	dict::Dict,
+	input::{Input, Span},
+};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 #[rustfmt::skip]
@@ -21,7 +23,7 @@ impl Key8Mode {
 }
 
 #[rustfmt::skip]
-#[derive(Debug, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Key8(u8);
 
 impl From<u8> for Key8 {
@@ -29,6 +31,16 @@ impl From<u8> for Key8 {
 		match value {
 			0..=7 => Self(value),
 			_ => panic!("Key8 value must be between 0 and 7"),
+		}
+	}
+}
+
+impl From<char> for Key8 {
+	fn from(ch: char) -> Self {
+		if let Ok(index) = ch.to_string().parse::<u8>() {
+			Key8::from(index)
+		} else {
+			panic!("Key8 char must be a number");
 		}
 	}
 }
@@ -64,13 +76,10 @@ pub struct Key8Context {
 	key_buffer: Vec<Key8>,
 }
 
-impl Input<Key8> for Key8Context {
-	fn input(
-		&mut self,
-		dict: &Dict,
-		input_preview: &mut String,
-		key: Key8,
-	) -> Result<Option<String>> {
+impl Input for Key8Context {
+	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> Option<Span> {
+		let key = Key8::from(key);
+
 		if key.is_switch() {
 			if self.mode_cycling || self.mode == Default::default() {
 				self.mode = self.mode.next();
@@ -79,7 +88,7 @@ impl Input<Key8> for Key8Context {
 				self.mode = Default::default();
 			}
 
-			return Ok(None);
+			return None;
 		} else {
 			self.mode_cycling = false;
 		}
@@ -90,16 +99,12 @@ impl Input<Key8> for Key8Context {
 					self.key_buffer.push(key);
 					input_preview.push('*');
 				} else if key.is_space() {
-					let word = dict
-						.get_word_key8(&self.key_buffer)
-						.ok_or_else(|| anyhow!("nimi ala"))?
-						.latin()
-						.to_owned();
+					let keys = self.key_buffer.clone();
 
 					input_preview.clear();
 					self.key_buffer.clear();
 
-					return Ok(Some(word));
+					return dict.decode_key8(&keys).map(Span::tp);
 				}
 			}
 
@@ -108,6 +113,6 @@ impl Input<Key8> for Key8Context {
 			Key8Mode::Abc => todo!(),
 		}
 
-		Ok(None)
+		None
 	}
 }

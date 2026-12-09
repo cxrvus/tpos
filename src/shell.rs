@@ -3,17 +3,13 @@ use anyhow::{Result, bail};
 use crate::commands::Command;
 use crate::commands::echo::Echo;
 use crate::dict::Dict;
-use crate::input::InputContext;
+use crate::input::{Input, InputContext};
 
+// todo: read config from JSON file
 #[derive(Debug, Default)]
 pub struct ShellConfig {
 	output_sitelen: bool,
 	input_key8: bool,
-}
-
-pub enum OutputMethod {
-	Latin,
-	Sitelen,
 }
 
 #[derive(Debug, Default)]
@@ -40,10 +36,18 @@ pub struct Shell {
 impl Shell {
 	pub fn eval(&mut self, read_char: fn() -> char) -> Result<()> {
 		loop {
-			let c = read_char();
-			println!("pressed: {c:?}");
-			// todo: send key to current input context
+			let ch = read_char();
 			// todo: read key instead of char
+			let input_result = self
+				.input_context
+				.input(&self.dict, &mut self.input_preview, ch);
+
+			if let Some(text) = input_result {
+				println!("output: {text:?}");
+				// todo: implement shell content display
+			}
+
+			// print!("preview: {}", self.input_preview);
 		}
 	}
 

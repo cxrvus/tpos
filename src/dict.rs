@@ -4,50 +4,37 @@ use crate::input::key8::Key8;
 
 #[derive(Debug)]
 pub struct Dict {
-	entries_key8: HashMap<Vec<Key8>, Word>,
-	entries_kb: HashMap<String, String>,
-}
-
-#[derive(Debug, Clone)]
-pub struct Word(String, String);
-
-impl Word {
-	pub fn new(latin: &str, sitelen: &str) -> Self {
-		Self(latin.to_owned(), sitelen.to_owned())
-	}
-	pub fn latin(&self) -> &str {
-		&self.0
-	}
-	pub fn sitelen(&self) -> &str {
-		&self.1
-	}
+	entries_key8: HashMap<Vec<Key8>, String>,
+	entries_sitelen: HashMap<String, String>,
 }
 
 impl Default for Dict {
 	fn default() -> Self {
 		let mut dict = Self {
 			entries_key8: HashMap::new(),
-			entries_kb: HashMap::new(),
+			entries_sitelen: HashMap::new(),
 		};
 
-		let words = words();
-		let alt_words = alt_words();
-
-		let standard_words = words
+		let standard_words = WORDS
 			.iter()
-			.filter(|w| !"0123456790".contains(w.latin().chars().last().unwrap()));
+			.filter(|w| !"0123456790".contains(w.0.chars().last().unwrap()));
 
-		for word in standard_words {
-			dict.insert_word_key8(word.latin(), word.clone());
+		for (latin, _sitelen) in standard_words {
+			dict.insert_word_key8(latin, latin);
 		}
 
-		for (code, word) in alt_words {
-			dict.insert_word_key8(code, word.clone());
+		for (code, (latin, _sitelen)) in ALT_WORDS {
+			dict.insert_word_key8(code, latin);
 		}
 
-		for word in words {
-			dict.entries_kb
-				.insert(word.latin().to_owned(), word.sitelen().to_owned());
+		for (latin, sitelen) in WORDS {
+			dict.entries_sitelen
+				.insert(latin.to_owned(), sitelen.to_owned());
+		}
+
+		for (_code, (latin, sitelen)) in ALT_WORDS {
+			dict.entries_sitelen
+				.insert(latin.to_owned(), sitelen.to_owned());
 		}
 
 		dict
@@ -55,17 +42,19 @@ impl Default for Dict {
 }
 
 impl Dict {
-	pub fn get_word(&self, latin: &str) -> Option<Word> {
-		self.entries_kb
-			.get(latin)
-			.map(|sitelen| Word::new(latin, sitelen))
+	pub fn encode_sitelen(&self, latin: &str) -> Option<String> {
+		self.entries_sitelen.get(latin).cloned()
 	}
 
-	pub fn get_word_key8(&self, keys: &[Key8]) -> Option<&Word> {
-		self.entries_key8.get(keys)
+	pub fn decode_key8(&self, keys: &[Key8]) -> Option<String> {
+		self.entries_key8.get(keys).cloned()
 	}
 
-	fn insert_word_key8(&mut self, code: &str, word: Word) {
+	pub fn is_word(&self, word: &str) -> bool {
+		self.entries_sitelen.contains_key(word)
+	}
+
+	fn insert_word_key8(&mut self, code: &str, latin: &str) {
 		let keys = code
 			.chars()
 			.map(|ch| {
@@ -76,199 +65,190 @@ impl Dict {
 			})
 			.collect::<Vec<_>>();
 
-		if let Some(word) = self.entries_key8.insert(keys, word) {
-			panic!("duplicate dictionary entry for word: '{}'", word.latin());
+		if let Some(dupe) = self.entries_key8.insert(keys, latin.to_owned()) {
+			panic!("duplicate dictionary entry for word: '{}'", dupe);
 		}
 	}
 }
 
 const KEYS: [&str; 6] = ["ap", "ens", "ijm", "okt", "uw", "l"];
 
-// todo: implement conflict words using alternative codes
+const ALT_WORDS: [(&str, (&str, &str)); 7] = [
+	// conflict words:
+	("kul", ("ku", "\u{F1988}")), // conflict with 'tu'
+	("tol", ("to", "\u{F19B5}")), // conflict with 'ko'
+	("nl", ("n", "\u{F1986}")),   // conflict with 'e'
+	// alternative forms:
+	("nil", ("ni1", "\u{F1989}")),
+	("nill", ("ni2", "\u{F198A}")),
+	("nilll", ("ni3", "\u{F198B}")),
+	("sewil", ("sewi1", "\u{F198C}")),
+];
 
-// CONFLICT_WORDS:
-
-fn alt_words() -> Vec<(&'static str, Word)> {
-	vec![
-		// conflict words:
-		("kul", Word::new("ku", "\u{F1988}")), // conflict with 'tu'
-		("tol", Word::new("to", "\u{F19B5}")), // conflict with 'ko'
-		("nl", Word::new("n", "\u{F1986}")),   // conflict with 'e'
-		// alternative forms:
-		("nil", Word::new("ni1", "\u{F1989}")),
-		("nill", Word::new("ni2", "\u{F198A}")),
-		("nilll", Word::new("ni3", "\u{F198B}")),
-		("sewil", Word::new("sewi1", "\u{F198C}")),
-	]
-}
-
-// const WORDS: [Word; 163] = [
-fn words() -> Vec<Word> {
-	vec![
-		Word::new("a", "\u{F1900}"),
-		Word::new("akesi", "\u{F1901}"),
-		Word::new("ala", "\u{F1902}"),
-		Word::new("alasa", "\u{F1903}"),
-		Word::new("ale", "\u{F1904}"),
-		Word::new("anpa", "\u{F1905}"),
-		Word::new("ante", "\u{F1906}"),
-		Word::new("anu", "\u{F1907}"),
-		Word::new("awen", "\u{F1908}"),
-		Word::new("e", "\u{F1909}"),
-		Word::new("en", "\u{F190A}"),
-		Word::new("esun", "\u{F190B}"),
-		Word::new("ijo", "\u{F190C}"),
-		Word::new("ike", "\u{F190D}"),
-		Word::new("ilo", "\u{F190E}"),
-		Word::new("insa", "\u{F190F}"),
-		Word::new("jaki", "\u{F1910}"),
-		Word::new("jan", "\u{F1911}"),
-		Word::new("jelo", "\u{F1912}"),
-		Word::new("jo", "\u{F1913}"),
-		Word::new("kala", "\u{F1914}"),
-		Word::new("kalama", "\u{F1915}"),
-		Word::new("kama", "\u{F1916}"),
-		Word::new("kasi", "\u{F1917}"),
-		Word::new("ken", "\u{F1918}"),
-		Word::new("kepeken", "\u{F1919}"),
-		Word::new("kili", "\u{F191A}"),
-		Word::new("kiwen", "\u{F191B}"),
-		Word::new("ko", "\u{F191C}"),
-		Word::new("kon", "\u{F191D}"),
-		Word::new("kule", "\u{F191E}"),
-		Word::new("kulupu", "\u{F191F}"),
-		Word::new("kute", "\u{F1920}"),
-		Word::new("la", "\u{F1921}"),
-		Word::new("lape", "\u{F1922}"),
-		Word::new("laso", "\u{F1923}"),
-		Word::new("lawa", "\u{F1924}"),
-		Word::new("len", "\u{F1925}"),
-		Word::new("lete", "\u{F1926}"),
-		Word::new("li", "\u{F1927}"),
-		Word::new("lili", "\u{F1928}"),
-		Word::new("linja", "\u{F1929}"),
-		Word::new("lipu", "\u{F192A}"),
-		Word::new("loje", "\u{F192B}"),
-		Word::new("lon", "\u{F192C}"),
-		Word::new("luka", "\u{F192D}"),
-		Word::new("lukin", "\u{F192E}"),
-		Word::new("lupa", "\u{F192F}"),
-		Word::new("ma", "\u{F1930}"),
-		Word::new("mama", "\u{F1931}"),
-		Word::new("mani", "\u{F1932}"),
-		Word::new("meli", "\u{F1933}"),
-		Word::new("mi", "\u{F1934}"),
-		Word::new("mije", "\u{F1935}"),
-		Word::new("moku", "\u{F1936}"),
-		Word::new("moli", "\u{F1937}"),
-		Word::new("monsi", "\u{F1938}"),
-		Word::new("mu", "\u{F1939}"),
-		Word::new("mun", "\u{F193A}"),
-		Word::new("musi", "\u{F193B}"),
-		Word::new("mute", "\u{F193C}"),
-		Word::new("nanpa", "\u{F193D}"),
-		Word::new("nasa", "\u{F193E}"),
-		Word::new("nasin", "\u{F193F}"),
-		Word::new("nena", "\u{F1940}"),
-		Word::new("ni", "\u{F1941}"),
-		Word::new("nimi", "\u{F1942}"),
-		Word::new("noka", "\u{F1943}"),
-		Word::new("o", "\u{F1944}"),
-		Word::new("olin", "\u{F1945}"),
-		Word::new("ona", "\u{F1946}"),
-		Word::new("open", "\u{F1947}"),
-		Word::new("pakala", "\u{F1948}"),
-		Word::new("pali", "\u{F1949}"),
-		Word::new("palisa", "\u{F194A}"),
-		Word::new("pan", "\u{F194B}"),
-		Word::new("pana", "\u{F194C}"),
-		Word::new("pi", "\u{F194D}"),
-		Word::new("pilin", "\u{F194E}"),
-		Word::new("pimeja", "\u{F194F}"),
-		Word::new("pini", "\u{F1950}"),
-		Word::new("pipi", "\u{F1951}"),
-		Word::new("poka", "\u{F1952}"),
-		Word::new("poki", "\u{F1953}"),
-		Word::new("pona", "\u{F1954}"),
-		Word::new("pu", "\u{F1955}"),
-		Word::new("sama", "\u{F1956}"),
-		Word::new("seli", "\u{F1957}"),
-		Word::new("selo", "\u{F1958}"),
-		Word::new("seme", "\u{F1959}"),
-		Word::new("sewi", "\u{F195A}"),
-		Word::new("sijelo", "\u{F195B}"),
-		Word::new("sike", "\u{F195C}"),
-		Word::new("sin", "\u{F195D}"),
-		Word::new("sina", "\u{F195E}"),
-		Word::new("sinpin", "\u{F195F}"),
-		Word::new("sitelen", "\u{F1960}"),
-		Word::new("sona", "\u{F1961}"),
-		Word::new("soweli", "\u{F1962}"),
-		Word::new("suli", "\u{F1963}"),
-		Word::new("suno", "\u{F1964}"),
-		Word::new("supa", "\u{F1965}"),
-		Word::new("suwi", "\u{F1966}"),
-		Word::new("tan", "\u{F1967}"),
-		Word::new("taso", "\u{F1968}"),
-		Word::new("tawa", "\u{F1969}"),
-		Word::new("telo", "\u{F196A}"),
-		Word::new("tenpo", "\u{F196B}"),
-		Word::new("toki", "\u{F196C}"),
-		Word::new("tomo", "\u{F196D}"),
-		Word::new("tu", "\u{F196E}"),
-		Word::new("unpa", "\u{F196F}"),
-		Word::new("uta", "\u{F1970}"),
-		Word::new("utala", "\u{F1971}"),
-		Word::new("walo", "\u{F1972}"),
-		Word::new("wan", "\u{F1973}"),
-		Word::new("waso", "\u{F1974}"),
-		Word::new("wawa", "\u{F1975}"),
-		Word::new("weka", "\u{F1976}"),
-		Word::new("wile", "\u{F1977}"),
-		Word::new("namako", "\u{F1978}"),
-		Word::new("kin", "\u{F1979}"),
-		Word::new("oko", "\u{F197A}"),
-		Word::new("kipisi", "\u{F197B}"),
-		Word::new("leko", "\u{F197C}"),
-		Word::new("monsuta", "\u{F197D}"),
-		Word::new("tonsi", "\u{F197E}"),
-		Word::new("jasima", "\u{F197F}"),
-		Word::new("kijetesantakalu", "\u{F1980}"),
-		Word::new("soko", "\u{F1981}"),
-		Word::new("meso", "\u{F1982}"),
-		Word::new("epiku", "\u{F1983}"),
-		Word::new("kokosila", "\u{F1984}"),
-		Word::new("lanpan", "\u{F1985}"),
-		Word::new("misikeke", "\u{F1987}"),
-		Word::new("pake", "\u{F19A0}"),
-		Word::new("apeja", "\u{F19A1}"),
-		Word::new("majuna", "\u{F19A2}"),
-		Word::new("powe", "\u{F19A3}"),
-		Word::new("linluwi", "\u{F19A4}"),
-		Word::new("kiki", "\u{F19A5}"),
-		Word::new("su", "\u{F19A6}"),
-		Word::new("isipin", "\u{F19A7}"),
-		Word::new("kamalawala", "\u{F19A8}"),
-		Word::new("kapesi", "\u{F19A9}"),
-		Word::new("melome", "\u{F19AA}"),
-		Word::new("mijomi", "\u{F19AB}"),
-		Word::new("misa", "\u{F19AC}"),
-		Word::new("nimisin", "\u{F19AD}"),
-		Word::new("nja", "\u{F19AE}"),
-		Word::new("omekapo", "\u{F19B0}"),
-		Word::new("puwa", "\u{F19B1}"),
-		Word::new("san", "\u{F19B2}"),
-		Word::new("taki", "\u{F19B3}"),
-		Word::new("te", "\u{F19B4}"),
-		Word::new("unu", "\u{F19B6}"),
-		Word::new("usawi", "\u{F19B7}"),
-		Word::new("wa", "\u{F19B8}"),
-		// alternate spellings:
-		Word::new("ali", "\u{F1904}"),
-		// alternate forms:
-		Word::new("ni1", "\u{F1989}"),
-		Word::new("ni2", "\u{F198A}"),
-		Word::new("ni3", "\u{F198B}"),
-		Word::new("sewi1", "\u{F198C}"),
-	]
-}
+const WORDS: [(&str, &str); 163] = [
+	("a", "\u{F1900}"),
+	("akesi", "\u{F1901}"),
+	("ala", "\u{F1902}"),
+	("alasa", "\u{F1903}"),
+	("ale", "\u{F1904}"),
+	("anpa", "\u{F1905}"),
+	("ante", "\u{F1906}"),
+	("anu", "\u{F1907}"),
+	("awen", "\u{F1908}"),
+	("e", "\u{F1909}"),
+	("en", "\u{F190A}"),
+	("esun", "\u{F190B}"),
+	("ijo", "\u{F190C}"),
+	("ike", "\u{F190D}"),
+	("ilo", "\u{F190E}"),
+	("insa", "\u{F190F}"),
+	("jaki", "\u{F1910}"),
+	("jan", "\u{F1911}"),
+	("jelo", "\u{F1912}"),
+	("jo", "\u{F1913}"),
+	("kala", "\u{F1914}"),
+	("kalama", "\u{F1915}"),
+	("kama", "\u{F1916}"),
+	("kasi", "\u{F1917}"),
+	("ken", "\u{F1918}"),
+	("kepeken", "\u{F1919}"),
+	("kili", "\u{F191A}"),
+	("kiwen", "\u{F191B}"),
+	("ko", "\u{F191C}"),
+	("kon", "\u{F191D}"),
+	("kule", "\u{F191E}"),
+	("kulupu", "\u{F191F}"),
+	("kute", "\u{F1920}"),
+	("la", "\u{F1921}"),
+	("lape", "\u{F1922}"),
+	("laso", "\u{F1923}"),
+	("lawa", "\u{F1924}"),
+	("len", "\u{F1925}"),
+	("lete", "\u{F1926}"),
+	("li", "\u{F1927}"),
+	("lili", "\u{F1928}"),
+	("linja", "\u{F1929}"),
+	("lipu", "\u{F192A}"),
+	("loje", "\u{F192B}"),
+	("lon", "\u{F192C}"),
+	("luka", "\u{F192D}"),
+	("lukin", "\u{F192E}"),
+	("lupa", "\u{F192F}"),
+	("ma", "\u{F1930}"),
+	("mama", "\u{F1931}"),
+	("mani", "\u{F1932}"),
+	("meli", "\u{F1933}"),
+	("mi", "\u{F1934}"),
+	("mije", "\u{F1935}"),
+	("moku", "\u{F1936}"),
+	("moli", "\u{F1937}"),
+	("monsi", "\u{F1938}"),
+	("mu", "\u{F1939}"),
+	("mun", "\u{F193A}"),
+	("musi", "\u{F193B}"),
+	("mute", "\u{F193C}"),
+	("nanpa", "\u{F193D}"),
+	("nasa", "\u{F193E}"),
+	("nasin", "\u{F193F}"),
+	("nena", "\u{F1940}"),
+	("ni", "\u{F1941}"),
+	("nimi", "\u{F1942}"),
+	("noka", "\u{F1943}"),
+	("o", "\u{F1944}"),
+	("olin", "\u{F1945}"),
+	("ona", "\u{F1946}"),
+	("open", "\u{F1947}"),
+	("pakala", "\u{F1948}"),
+	("pali", "\u{F1949}"),
+	("palisa", "\u{F194A}"),
+	("pan", "\u{F194B}"),
+	("pana", "\u{F194C}"),
+	("pi", "\u{F194D}"),
+	("pilin", "\u{F194E}"),
+	("pimeja", "\u{F194F}"),
+	("pini", "\u{F1950}"),
+	("pipi", "\u{F1951}"),
+	("poka", "\u{F1952}"),
+	("poki", "\u{F1953}"),
+	("pona", "\u{F1954}"),
+	("pu", "\u{F1955}"),
+	("sama", "\u{F1956}"),
+	("seli", "\u{F1957}"),
+	("selo", "\u{F1958}"),
+	("seme", "\u{F1959}"),
+	("sewi", "\u{F195A}"),
+	("sijelo", "\u{F195B}"),
+	("sike", "\u{F195C}"),
+	("sin", "\u{F195D}"),
+	("sina", "\u{F195E}"),
+	("sinpin", "\u{F195F}"),
+	("sitelen", "\u{F1960}"),
+	("sona", "\u{F1961}"),
+	("soweli", "\u{F1962}"),
+	("suli", "\u{F1963}"),
+	("suno", "\u{F1964}"),
+	("supa", "\u{F1965}"),
+	("suwi", "\u{F1966}"),
+	("tan", "\u{F1967}"),
+	("taso", "\u{F1968}"),
+	("tawa", "\u{F1969}"),
+	("telo", "\u{F196A}"),
+	("tenpo", "\u{F196B}"),
+	("toki", "\u{F196C}"),
+	("tomo", "\u{F196D}"),
+	("tu", "\u{F196E}"),
+	("unpa", "\u{F196F}"),
+	("uta", "\u{F1970}"),
+	("utala", "\u{F1971}"),
+	("walo", "\u{F1972}"),
+	("wan", "\u{F1973}"),
+	("waso", "\u{F1974}"),
+	("wawa", "\u{F1975}"),
+	("weka", "\u{F1976}"),
+	("wile", "\u{F1977}"),
+	("namako", "\u{F1978}"),
+	("kin", "\u{F1979}"),
+	("oko", "\u{F197A}"),
+	("kipisi", "\u{F197B}"),
+	("leko", "\u{F197C}"),
+	("monsuta", "\u{F197D}"),
+	("tonsi", "\u{F197E}"),
+	("jasima", "\u{F197F}"),
+	("kijetesantakalu", "\u{F1980}"),
+	("soko", "\u{F1981}"),
+	("meso", "\u{F1982}"),
+	("epiku", "\u{F1983}"),
+	("kokosila", "\u{F1984}"),
+	("lanpan", "\u{F1985}"),
+	("misikeke", "\u{F1987}"),
+	("pake", "\u{F19A0}"),
+	("apeja", "\u{F19A1}"),
+	("majuna", "\u{F19A2}"),
+	("powe", "\u{F19A3}"),
+	("linluwi", "\u{F19A4}"),
+	("kiki", "\u{F19A5}"),
+	("su", "\u{F19A6}"),
+	("isipin", "\u{F19A7}"),
+	("kamalawala", "\u{F19A8}"),
+	("kapesi", "\u{F19A9}"),
+	("melome", "\u{F19AA}"),
+	("mijomi", "\u{F19AB}"),
+	("misa", "\u{F19AC}"),
+	("nimisin", "\u{F19AD}"),
+	("nja", "\u{F19AE}"),
+	("omekapo", "\u{F19B0}"),
+	("puwa", "\u{F19B1}"),
+	("san", "\u{F19B2}"),
+	("taki", "\u{F19B3}"),
+	("te", "\u{F19B4}"),
+	("unu", "\u{F19B6}"),
+	("usawi", "\u{F19B7}"),
+	("wa", "\u{F19B8}"),
+	// alternate spellings:
+	("ali", "\u{F1904}"),
+	// alternate forms:
+	("ni1", "\u{F1989}"),
+	("ni2", "\u{F198A}"),
+	("ni3", "\u{F198B}"),
+	("sewi1", "\u{F198C}"),
+];
