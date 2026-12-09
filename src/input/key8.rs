@@ -1,22 +1,21 @@
-use crate::dict::Dict;
+use crate::{dict::Dict, input::Input};
 use anyhow::{Result, anyhow};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 #[rustfmt::skip]
-pub enum InputMode {
+pub enum Key8Mode {
 	#[default]
 	Tp,
-	Sym, Num, Abc, AbcU,
+	Sym, Num, Abc
 }
 
-impl InputMode {
+impl Key8Mode {
 	fn next(&self) -> Self {
 		match self {
-			InputMode::Tp => InputMode::Sym,
-			InputMode::Sym => InputMode::Num,
-			InputMode::Num => InputMode::Abc,
-			InputMode::Abc => InputMode::AbcU,
-			InputMode::AbcU => Default::default(),
+			Key8Mode::Tp => Key8Mode::Sym,
+			Key8Mode::Sym => Key8Mode::Num,
+			Key8Mode::Num => Key8Mode::Abc,
+			Key8Mode::Abc => Default::default(),
 		}
 	}
 }
@@ -59,16 +58,19 @@ impl Key8 {
 // todo: add as_str
 
 #[derive(Debug, Default)]
-pub struct InputContext {
-	mode: InputMode,
+pub struct Key8Context {
+	mode: Key8Mode,
 	mode_cycling: bool,
-	display_buffer: String,
 	key_buffer: Vec<Key8>,
-	dict: Dict,
 }
 
-impl InputContext {
-	pub fn input(mut self, last_char: char, key: Key8) -> Result<Option<String>> {
+impl Input<Key8> for Key8Context {
+	fn input(
+		&mut self,
+		dict: &Dict,
+		input_preview: &mut String,
+		key: Key8,
+	) -> Result<Option<String>> {
 		if key.is_switch() {
 			if self.mode_cycling || self.mode == Default::default() {
 				self.mode = self.mode.next();
@@ -83,38 +85,29 @@ impl InputContext {
 		}
 
 		match self.mode {
-			InputMode::Tp => {
+			Key8Mode::Tp => {
 				if key.is_char() {
 					self.key_buffer.push(key);
-					self.display_buffer.push('*');
+					input_preview.push('*');
 				} else if key.is_space() {
-					let mut word = self
-						.dict
-						.decode_keys(&self.key_buffer)
+					let word = dict
+						.decode_key8(&self.key_buffer)
 						.ok_or_else(|| anyhow!("nimi ala"))?
 						.latin()
 						.to_owned();
 
-					if !"_-([ \n".contains(last_char) {
-						word = format!(" {word}");
-					}
+					input_preview.clear();
+					self.key_buffer.clear();
 
-					self.clear_buffers();
 					return Ok(Some(word));
 				}
 			}
 
-			InputMode::Sym => todo!(),
-			InputMode::Num => todo!(),
-			InputMode::Abc => todo!(),
-			InputMode::AbcU => todo!(),
+			Key8Mode::Sym => todo!(),
+			Key8Mode::Num => todo!(),
+			Key8Mode::Abc => todo!(),
 		}
 
 		Ok(None)
-	}
-
-	fn clear_buffers(&mut self) {
-		self.display_buffer.clear();
-		self.key_buffer.clear();
 	}
 }

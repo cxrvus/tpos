@@ -3,11 +3,23 @@ mod dict;
 mod input;
 mod shell;
 
-use anyhow::Result;
+use console::Term;
 use shell::Shell;
 
-fn main() -> Result<()> {
+fn main() {
 	let mut shell = Shell::default();
-	shell.run()?;
-	Ok(())
+	loop {
+		let result = shell.eval(|| {
+			Term::stdout()
+				.read_char()
+				.expect("failed to read character")
+		});
+
+		// todo: print shell contents
+
+		if let Err(e) = result {
+			eprint!("{e}");
+			break;
+		}
+	}
 }

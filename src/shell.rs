@@ -1,26 +1,49 @@
 use anyhow::{Result, bail};
-use console::Term;
 
 use crate::commands::Command;
 use crate::commands::echo::Echo;
+use crate::dict::Dict;
 use crate::input::InputContext;
 
 #[derive(Debug, Default)]
+pub struct ShellConfig {
+	output_sitelen: bool,
+	input_key8: bool,
+}
+
+pub enum OutputMethod {
+	Latin,
+	Sitelen,
+}
+
+#[derive(Debug, Default)]
+pub struct Message {
+	command: String,
+	response: String,
+}
+
+#[derive(Debug, Default)]
 pub struct Shell {
+	// Setup
+	config: ShellConfig,
 	input_context: InputContext,
-	content: String,
-	index: u8,
+	dict: Dict,
+
+	// Display
+	cursor_pos: usize,
+	input: String,
+	input_preview: String,
+
+	history: Vec<Message>,
 }
 
 impl Shell {
-	pub fn run(&mut self) -> Result<()> {
-		let term = Term::stdout();
-
+	pub fn eval(&mut self, read_char: fn() -> char) -> Result<()> {
 		loop {
-			let c = term.read_char()?;
+			let c = read_char();
 			println!("pressed: {c:?}");
-			// todo: parse keys to Key8 and discard others
-			// todo: send key to current command
+			// todo: send key to current input context
+			// todo: read key instead of char
 		}
 	}
 

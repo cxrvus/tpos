@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 
-use crate::input::Key8;
+use crate::input::key8::Key8;
 
 #[derive(Debug)]
 pub struct Dict {
-	entries: HashMap<Vec<Key8>, Word>,
+	entries_key8: HashMap<Vec<Key8>, Word>,
+	entries_kb: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone)]
@@ -22,15 +23,25 @@ impl Word {
 impl Default for Dict {
 	fn default() -> Self {
 		let mut dict = Self {
-			entries: HashMap::new(),
+			entries_key8: HashMap::new(),
+			entries_kb: HashMap::new(),
 		};
 
-		for word in STD_WORDS {
-			dict.insert_word(word.latin(), word.clone());
+		let standard_words = WORDS
+			.iter()
+			.filter(|w| !"0123456790".contains(w.latin().chars().last().unwrap()));
+
+		for word in standard_words {
+			dict.insert_word_key8(word.latin(), word.clone());
 		}
 
 		for (code, word) in ALT_WORDS {
-			dict.insert_word(code, word.clone());
+			dict.insert_word_key8(code, word.clone());
+		}
+
+		for word in WORDS {
+			dict.entries_kb
+				.insert(word.latin().to_owned(), word.sitelen().to_owned());
 		}
 
 		dict
@@ -38,11 +49,11 @@ impl Default for Dict {
 }
 
 impl Dict {
-	pub fn decode_keys(&self, keys: &[Key8]) -> Option<&Word> {
-		self.entries.get(keys)
+	pub fn decode_key8(&self, keys: &[Key8]) -> Option<&Word> {
+		self.entries_key8.get(keys)
 	}
 
-	fn insert_word(&mut self, code: &str, word: Word) {
+	fn insert_word_key8(&mut self, code: &str, word: Word) {
 		let keys = code
 			.chars()
 			.map(|ch| {
@@ -53,7 +64,7 @@ impl Dict {
 			})
 			.collect::<Vec<_>>();
 
-		if let Some(word) = self.entries.insert(keys, word) {
+		if let Some(word) = self.entries_key8.insert(keys, word) {
 			panic!("duplicate dictionary entry for word: '{}'", word.latin());
 		}
 	}
@@ -77,7 +88,7 @@ const ALT_WORDS: [(&str, Word); 7] = [
 	("sewil", Word("sewi1", "\u{F198C}")),
 ];
 
-const STD_WORDS: [Word; 158] = [
+const WORDS: [Word; 162] = [
 	Word("a", "\u{F1900}"),
 	Word("akesi", "\u{F1901}"),
 	Word("ala", "\u{F1902}"),
@@ -236,4 +247,9 @@ const STD_WORDS: [Word; 158] = [
 	Word("unu", "\u{F19B6}"),
 	Word("usawi", "\u{F19B7}"),
 	Word("wa", "\u{F19B8}"),
+	// alternative forms:
+	Word("ni1", "\u{F1989}"),
+	Word("ni2", "\u{F198A}"),
+	Word("ni3", "\u{F198B}"),
+	Word("sewi1", "\u{F198C}"),
 ];
