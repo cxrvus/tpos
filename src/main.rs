@@ -6,20 +6,33 @@ mod shell;
 use console::Term;
 use shell::Shell;
 
+use crate::shell::ShellConfig;
+
 fn main() {
-	let mut shell = Shell::default();
+	let args: Vec<String> = std::env::args().collect();
+
+	let config = ShellConfig {
+		output_sitelen: args.contains(&"-s".to_owned()),
+		input_key8: args.contains(&"-k".to_owned()),
+	};
+
+	let mut shell = Shell::new(config);
+
 	loop {
-		let result = shell.eval(|| {
-			Term::stdout()
-				.read_char()
-				.expect("failed to read character")
-		});
+		let ch = Term::stdout().read_char().unwrap();
+		let output = shell.eval(ch);
 
 		// todo: print shell contents
 
-		if let Err(e) = result {
-			eprint!("{e}");
-			break;
+		match output {
+			Err(e) => {
+				eprint!("{e}");
+				break;
+			}
+			Ok(output) => {
+				Term::stdout().clear_screen().unwrap();
+				println!("{output}");
+			}
 		}
 	}
 }

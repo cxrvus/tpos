@@ -1,6 +1,7 @@
 use crate::{
 	dict::Dict,
 	input::{Input, Span},
+	shell::TpString,
 };
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -77,7 +78,7 @@ pub struct Key8Context {
 }
 
 impl Input for Key8Context {
-	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> Option<Span> {
+	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> TpString {
 		let key = Key8::from(key);
 
 		if key.is_switch() {
@@ -88,7 +89,7 @@ impl Input for Key8Context {
 				self.mode = Default::default();
 			}
 
-			return None;
+			return TpString::default();
 		} else {
 			self.mode_cycling = false;
 		}
@@ -104,7 +105,9 @@ impl Input for Key8Context {
 					input_preview.clear();
 					self.key_buffer.clear();
 
-					return dict.decode_key8(&keys).map(Span::tp);
+					if let Some(word) = dict.decode_key8(&keys) {
+						return TpString::from_tp(&word);
+					}
 				}
 			}
 
@@ -113,6 +116,6 @@ impl Input for Key8Context {
 			Key8Mode::Abc => todo!(),
 		}
 
-		None
+		TpString::default()
 	}
 }

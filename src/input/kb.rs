@@ -1,6 +1,7 @@
 use crate::{
 	dict::Dict,
 	input::{Input, Span},
+	shell::TpString,
 };
 
 #[derive(Debug, Default)]
@@ -9,25 +10,25 @@ pub struct KbContext {
 }
 
 impl Input for KbContext {
-	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> Option<Span> {
+	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> TpString {
 		if key.is_ascii_lowercase() {
 			self.key_buffer.push(key);
 			input_preview.push(key);
-
-			None
+			TpString::default()
 		} else {
-			let content = self.key_buffer.clone();
+			let word = self.key_buffer.clone();
+			self.key_buffer.clear();
+			input_preview.clear();
+			let mut spans = vec![];
 
-			self.key_buffer = key.to_string().to_owned();
-			*input_preview = key.to_string().to_owned();
+			if !word.is_empty() && dict.is_word(&word) {
+				spans.push(Span::tp(&word));
+			}
+			if key != ' ' {
+				spans.push(Span::no_tp(&key.to_string()));
+			}
 
-			if content.is_empty() || content == " " {
-				return None;
-			};
-
-			let tp = dict.is_word(&content);
-
-			Some(Span { content, tp })
+			TpString::from_spans(spans)
 		}
 	}
 }
