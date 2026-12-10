@@ -17,9 +17,11 @@ fn main() {
 	};
 
 	let mut shell = Shell::new(config);
+	let term = Term::stdout();
+	term.hide_cursor().unwrap();
 
 	loop {
-		let ch = Term::stdout().read_char().unwrap();
+		let ch = term.read_char().unwrap();
 		let output = shell.eval(ch);
 
 		// todo: print shell contents

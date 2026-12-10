@@ -129,12 +129,13 @@ impl Shell {
 		}
 
 		// todo: insert proper input mode indicator
-		spans.push(Span::tp("nasin nena"));
-		spans.push(Span::no_tp(": "));
+		spans.push(Span::no_tp(">>>>"));
 		spans.extend(self.input.0.clone());
 		spans.push(Span::linebreak());
 
 		// todo: insert input preview indicator
+		// todo: insert global state, like current dir etc
+		spans.push(Span::tp("nasin nena"));
 		spans.push(Span::no_tp(&self.input_preview));
 		spans.push(Span::linebreak());
 		spans.push(Span::linebreak());
