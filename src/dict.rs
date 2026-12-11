@@ -27,14 +27,12 @@ impl Default for Dict {
 			dict.insert_word_key8(code, latin);
 		}
 
-		for (latin, sitelen) in WORDS {
-			dict.entries_sitelen
-				.insert(latin.to_owned(), sitelen.to_owned());
+		for (latin, sitelen) in PUNCTUATION {
+			dict.insert_word_sitelen(latin, sitelen);
 		}
 
-		for (_code, (latin, sitelen)) in ALT_WORDS {
-			dict.entries_sitelen
-				.insert(latin.to_owned(), sitelen.to_owned());
+		for (latin, sitelen) in WORDS {
+			dict.insert_word_sitelen(latin, sitelen);
 		}
 
 		dict
@@ -65,24 +63,40 @@ impl Dict {
 			})
 			.collect::<Vec<_>>();
 
-		if let Some(dupe) = self.entries_key8.insert(keys, latin.to_owned()) {
+		if let Some(dupe) = self.entries_key8.insert(keys, latin.into()) {
+			panic!("duplicate dictionary entry for word: '{}'", dupe);
+		}
+	}
+
+	fn insert_word_sitelen(&mut self, latin: &str, sitelen: &str) {
+		if let Some(dupe) = self.entries_sitelen.insert(latin.into(), sitelen.into()) {
 			panic!("duplicate dictionary entry for word: '{}'", dupe);
 		}
 	}
 }
 
 const KEYS: [&str; 6] = ["ap", "ens", "ijm", "okt", "uw", "l"];
+const HIDDEN: &str = "()+-";
 
 const ALT_WORDS: [(&str, (&str, &str)); 7] = [
 	// conflict words:
 	("kul", ("ku", "\u{F1988}")), // conflict with 'tu'
 	("tol", ("to", "\u{F19B5}")), // conflict with 'ko'
 	("nl", ("n", "\u{F1986}")),   // conflict with 'e'
+	// todo: add oke
 	// alternative forms:
 	("nil", ("ni1", "\u{F1989}")),
 	("nill", ("ni2", "\u{F198A}")),
 	("nilll", ("ni3", "\u{F198B}")),
 	("sewil", ("sewi1", "\u{F198C}")),
+];
+
+const PUNCTUATION: [(&str, &str); 5] = [
+	("[", "\u{F1190}"),
+	("]", "\u{F1191}"),
+	(":", "\u{F199D}"),
+	("|", "\u{3000}"),
+	("\t", "\u{3000}\u{3000}"),
 ];
 
 const WORDS: [(&str, &str); 163] = [

@@ -1,6 +1,7 @@
 mod commands;
 mod dict;
 mod input;
+mod parser;
 mod shell;
 
 use console::Term;

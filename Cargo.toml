@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 console = "0.16.8"
+logos = "0.16.2"
