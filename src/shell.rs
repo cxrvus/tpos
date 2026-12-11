@@ -24,7 +24,7 @@ impl Message {
 	fn start_up() -> Self {
 		Self {
 			command: "tomo".into(),
-			response: "o kama pona tawa ilo sona ni\no sitelen e to seme te tawa jo pi pana sona a"
+			response: "o kama pona tawa ilo sona ni\no sitelen e te seme to tawa jo pi pana sona a"
 				.into(),
 		}
 	}
@@ -89,11 +89,11 @@ impl Shell {
 		let white = Style::new().black().on_white().on_bright();
 
 		// todo: insert proper input mode indicator
-		let index = self.format(&format!("nanpa {msg_count:02} la | "), &white);
+		let index = self.format(&format!("nanpa {msg_count:02}la|"), &white);
 		let command = self.format(&msg.command, &white);
 		let response = self.format(&msg.response, &normal);
-		let input = self.format(&format!("$ {}", self.input), &gray);
-		let input_preview = self.format(&format!(" _{}", self.input_preview), &bright);
+		let input = self.format(&format!("${}|", self.input), &gray);
+		let input_preview = self.format(&format!("_{}", self.input_preview), &bright);
 		let mode = self.format("nasin mute", &normal);
 
 		format!("{index}{command}\n{response}\n{input}{input_preview}\n{mode}")

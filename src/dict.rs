@@ -35,6 +35,10 @@ impl Default for Dict {
 			dict.insert_word_sitelen(latin, sitelen);
 		}
 
+		for (_code, (latin, sitelen)) in ALT_WORDS {
+			dict.insert_word_sitelen(latin, sitelen);
+		}
+
 		dict
 	}
 }
@@ -76,14 +80,13 @@ impl Dict {
 }
 
 const KEYS: [&str; 6] = ["ap", "ens", "ijm", "okt", "uw", "l"];
-const HIDDEN: &str = "()+-";
 
-const ALT_WORDS: [(&str, (&str, &str)); 7] = [
+const ALT_WORDS: [(&str, (&str, &str)); 8] = [
 	// conflict words:
-	("kul", ("ku", "\u{F1988}")), // conflict with 'tu'
-	("tol", ("to", "\u{F19B5}")), // conflict with 'ko'
-	("nl", ("n", "\u{F1986}")),   // conflict with 'e'
-	// todo: add oke
+	("kul", ("ku", "\u{F1988}")),   // conflict with 'tu'
+	("tol", ("to", "\u{F19B5}")),   // conflict with 'ko'
+	("nl", ("n", "\u{F1986}")),     // conflict with 'e'
+	("okel", ("oke", "\u{F19AF}")), // conflict with 'e'
 	// alternative forms:
 	("nil", ("ni1", "\u{F1989}")),
 	("nill", ("ni2", "\u{F198A}")),
@@ -92,14 +95,14 @@ const ALT_WORDS: [(&str, (&str, &str)); 7] = [
 ];
 
 const PUNCTUATION: [(&str, &str); 5] = [
-	("[", "\u{F1190}"),
-	("]", "\u{F1191}"),
+	("[", "\u{F1990}"),
+	("]", "\u{F1991}"),
 	(":", "\u{F199D}"),
 	("|", "\u{3000}"),
 	("\t", "\u{3000}\u{3000}"),
 ];
 
-const WORDS: [(&str, &str); 163] = [
+const WORDS: [(&str, &str); 159] = [
 	("a", "\u{F1900}"),
 	("akesi", "\u{F1901}"),
 	("ala", "\u{F1902}"),
@@ -260,9 +263,4 @@ const WORDS: [(&str, &str); 163] = [
 	("wa", "\u{F19B8}"),
 	// alternate spellings:
 	("ali", "\u{F1904}"),
-	// alternate forms:
-	("ni1", "\u{F1989}"),
-	("ni2", "\u{F198A}"),
-	("ni3", "\u{F198B}"),
-	("sewi1", "\u{F198C}"),
 ];
