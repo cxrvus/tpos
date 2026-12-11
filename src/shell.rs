@@ -54,7 +54,7 @@ impl Shell {
 		}
 	}
 
-	pub fn eval(&mut self, ch: char) -> Result<String> {
+	pub fn eval(&mut self, ch: char) -> String {
 		// todo: read key instead of char
 		let submitted_input = self
 			.input_context
@@ -66,7 +66,7 @@ impl Shell {
 			self.input += " ";
 		}
 
-		Ok(self.output())
+		self.output()
 	}
 
 	pub fn run_command(&mut self, command: &str, input: &str) -> Result<String> {
@@ -79,7 +79,7 @@ impl Shell {
 		command.run(input)
 	}
 
-	fn output(&self) -> String {
+	pub fn output(&self) -> String {
 		let msg = self.history.last().cloned().unwrap_or_default();
 		let msg_count = self.history.len();
 
@@ -93,7 +93,7 @@ impl Shell {
 		let command = self.format(&msg.command, &white);
 		let response = self.format(&msg.response, &normal);
 		let input = self.format(&format!("$ {}", self.input), &gray);
-		let input_preview = self.format(&format!("@{}", self.input_preview), &bright);
+		let input_preview = self.format(&format!(" _{}", self.input_preview), &bright);
 		let mode = self.format("nasin mute", &normal);
 
 		format!("{index}{command}\n{response}\n{input}{input_preview}\n{mode}")

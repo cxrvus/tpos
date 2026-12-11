@@ -17,25 +17,18 @@ fn main() {
 		input_key8: args.contains(&"-k".to_owned()),
 	};
 
-	let mut shell = Shell::new(config);
 	let term = Term::stdout();
+	let mut shell = Shell::new(config);
+
+	term.clear_screen().unwrap();
 	term.hide_cursor().unwrap();
+	println!("{}", shell.output());
 
 	loop {
 		let ch = term.read_char().unwrap();
 		let output = shell.eval(ch);
 
-		// todo: print shell contents
-
-		match output {
-			Err(e) => {
-				eprint!("{e}");
-				break;
-			}
-			Ok(output) => {
-				Term::stdout().clear_screen().unwrap();
-				println!("{output}");
-			}
-		}
+		Term::stdout().clear_screen().unwrap();
+		println!("{output}");
 	}
 }
