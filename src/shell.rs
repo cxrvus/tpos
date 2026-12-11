@@ -1,4 +1,5 @@
 use anyhow::{Result, bail};
+use console::Style;
 
 use crate::commands::Command;
 use crate::commands::echo::Echo;
@@ -80,42 +81,49 @@ impl Shell {
 
 	fn output(&self) -> String {
 		let msg = self.history.last().cloned().unwrap_or_default();
+		let msg_count = self.history.len();
+
+		let normal = Style::new();
+		let gray = Style::new().on_black().on_bright();
+		let bright = Style::new().black().on_white();
+		let white = Style::new().black().on_white().on_bright();
 
 		// todo: insert proper input mode indicator
-		let mode = self.format("nasin mute | ");
-		let index = self.format(&format!("nanpa {:02}", self.history.len()));
-		let command = self.format(&msg.command);
-		let response = self.format(&msg.response);
-		let input = self.format(&format!("o {}", self.input));
-		let input_preview = self.format(&format!("@{}", self.input_preview));
+		let index = self.format(&format!("nanpa {msg_count:02} la | "), &white);
+		let command = self.format(&msg.command, &white);
+		let response = self.format(&msg.response, &normal);
+		let input = self.format(&format!("$ {}", self.input), &gray);
+		let input_preview = self.format(&format!("@{}", self.input_preview), &bright);
+		let mode = self.format("nasin mute", &normal);
 
-		format!("{mode}{index}\n{command}\n{response}\n{input}{input_preview}")
+		format!("{index}{command}\n{response}\n{input}{input_preview}\n{mode}")
 		// todo: insert global state, like current dir etc
 		// todo: create cursor
 	}
 
-	fn format(&self, text: &str) -> String {
+	fn format(&self, text: &str, style: &Style) -> String {
 		let Self { config, dict, .. } = &self;
 
-		if !config.output_sitelen {
-			return text.to_owned();
-		}
+		let output = if config.output_sitelen {
+			let tokens = parser::parse(text);
+			use Category::*;
+			tokens // todo: proper context-based spacing
+				.iter()
+				.map(|Token { category, content }| match category {
+					Some(category) => match category {
+						Word => dict.encode_sitelen(content).unwrap_or(content.into()),
+						Punctuation => dict.encode_sitelen(content).unwrap(),
+						OtherText | LineBreak => content.into(),
+						Hidden => "".into(),
+					},
+					None => content.into(), // idea: mark as error
+				})
+				.collect::<Vec<_>>()
+				.join(" ")
+		} else {
+			text.to_owned()
+		};
 
-		let tokens = parser::parse(text);
-		use Category::*;
-		tokens
-			.iter()
-			.map(|Token { category, content }| match category {
-				Some(category) => match category {
-					Word => dict.encode_sitelen(content).unwrap_or(content.into()),
-					Punctuation => dict.encode_sitelen(content).unwrap(),
-					OtherText | LineBreak => content.into(),
-					Hidden => "".into(),
-				},
-				None => content.into(), // idea: mark as error
-			})
-			.collect::<Vec<_>>()
-			.join(" ")
-		// todo: proper context-based spacing
+		style.apply_to(output).to_string()
 	}
 }
