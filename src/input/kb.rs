@@ -1,8 +1,4 @@
-use crate::{
-	dict::Dict,
-	input::{Input, Span},
-	shell::TpString,
-};
+use crate::{dict::Dict, input::Input};
 
 #[derive(Debug, Default)]
 pub struct KbContext {
@@ -10,26 +6,26 @@ pub struct KbContext {
 }
 
 impl Input for KbContext {
-	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> TpString {
+	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> String {
 		// fixme: alternate forms that end in numbers
 		if key.is_ascii_lowercase() {
 			self.key_buffer.push(key);
 			input_preview.push(key);
-			TpString::default()
+			"".into()
 		} else {
 			let word = self.key_buffer.clone();
 			self.key_buffer.clear();
 			input_preview.clear();
-			let mut spans = vec![];
+			let mut input = String::new();
 
 			if !word.is_empty() && dict.is_word(&word) {
-				spans.push(Span::tp(&word));
+				input += &word;
 			}
 			if key != ' ' {
-				spans.push(Span::no_tp(&key.to_string()));
+				input += &key.to_string();
 			}
 
-			TpString::from_spans(spans)
+			input
 		}
 	}
 }

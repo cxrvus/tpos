@@ -1,8 +1,4 @@
-use crate::{
-	dict::Dict,
-	input::{Input, Span},
-	shell::TpString,
-};
+use crate::{dict::Dict, input::Input};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 #[rustfmt::skip]
@@ -78,7 +74,7 @@ pub struct Key8Context {
 }
 
 impl Input for Key8Context {
-	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> TpString {
+	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> String {
 		let key = Key8::from(key);
 
 		if key.is_switch() {
@@ -89,7 +85,7 @@ impl Input for Key8Context {
 				self.mode = Default::default();
 			}
 
-			return TpString::default();
+			return "".into();
 		} else {
 			self.mode_cycling = false;
 		}
@@ -106,7 +102,7 @@ impl Input for Key8Context {
 					self.key_buffer.clear();
 
 					if let Some(word) = dict.decode_key8(&keys) {
-						return TpString::from_tp(&word);
+						return word;
 					}
 				}
 			}
@@ -116,6 +112,6 @@ impl Input for Key8Context {
 			Key8Mode::Abc => todo!(),
 		}
 
-		TpString::default()
+		"".into()
 	}
 }
