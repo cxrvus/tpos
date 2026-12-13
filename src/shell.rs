@@ -84,16 +84,16 @@ impl Shell {
 		let msg_count = self.history.len();
 
 		let normal = Style::new();
-		let gray = Style::new().on_black().on_bright();
-		let bright = Style::new().black().on_white();
+		let gray = Style::new().black().bright();
+		let on_gray = Style::new().on_black().on_bright();
 		let white = Style::new().black().on_white().on_bright();
 
 		// todo: insert proper input mode indicator
 		let index = self.format(&format!("nanpa {msg_count:02}la|"), &white);
 		let command = self.format(&msg.command, &white);
 		let response = self.format(&msg.response, &normal);
-		let input = self.format(&format!("${}|", self.input), &gray);
-		let input_preview = self.format(&format!("_{}", self.input_preview), &bright);
+		let input = self.format(&format!("${}|", self.input), &on_gray);
+		let input_preview = self.format(&format!("_{}", self.input_preview), &gray);
 		let mode = self.format("nasin mute", &normal);
 
 		format!("{index}{command}\n{response}\n{input}{input_preview}\n{mode}")
