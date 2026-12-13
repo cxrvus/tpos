@@ -39,7 +39,7 @@ pub struct Shell {
 
 	// Display
 	cursor_pos: usize,
-	input: String,
+	input: Vec<String>,
 	input_preview: String,
 
 	history: Vec<Message>,
@@ -60,10 +60,8 @@ impl Shell {
 			.input_context
 			.input(&self.dict, &mut self.input_preview, ch);
 
-		self.input += &submitted_input;
-
 		if !submitted_input.is_empty() {
-			self.input += " ";
+			self.input.push(submitted_input);
 		}
 
 		self.output()
@@ -88,11 +86,13 @@ impl Shell {
 		let on_gray = Style::new().on_black().on_bright();
 		let white = Style::new().black().on_white().on_bright();
 
+		let input = self.input.join(" ");
+
 		// todo: insert proper input mode indicator
-		let index = self.format(&format!("nanpa {msg_count:02}la|"), &white);
+		let index = self.format(&format!("nanpa {msg_count:02} la | "), &white);
 		let command = self.format(&msg.command, &white);
 		let response = self.format(&msg.response, &normal);
-		let input = self.format(&format!("${}|", self.input), &on_gray);
+		let input = self.format(&format!("${input}|"), &on_gray);
 		let input_preview = self.format(&format!("_{}", self.input_preview), &gray);
 
 		format!("{index}{command}\n{response}\n{input}{input_preview}")
@@ -103,22 +103,29 @@ impl Shell {
 	fn format(&self, text: &str, style: &Style) -> String {
 		let Self { config, dict, .. } = &self;
 
+		use Category::*;
+		// todo: proper context-based spacing
 		let output = if config.output_sitelen {
-			let tokens = parser::parse(text);
-			use Category::*;
-			tokens // todo: proper context-based spacing
-				.iter()
-				.map(|Token { category, content }| match category {
-					Some(category) => match category {
-						Word => dict.encode_sitelen(content).unwrap_or(content.into()),
-						Punctuation => dict.encode_sitelen(content).unwrap(),
-						OtherText | LineBreak => content.into(),
-						Hidden => "".into(),
-					},
-					None => content.into(), // idea: mark as error
+			text.lines()
+				.map(|line| {
+					let tokens = parser::parse(line);
+
+					tokens
+						.iter()
+						.map(|Token { category, content }| match category {
+							Some(category) => match category {
+								Word => dict.encode_sitelen(content).unwrap_or(content.into()),
+								Punctuation => dict.encode_sitelen(content).unwrap(),
+								OtherText | LineBreak => content.into(),
+								Hidden => "".into(),
+							},
+							None => content.into(), // idea: mark as error
+						})
+						.collect::<Vec<_>>()
+						.join(" ")
 				})
 				.collect::<Vec<_>>()
-				.join(" ")
+				.join("\n")
 		} else {
 			text.to_owned()
 		};

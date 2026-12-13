@@ -23,6 +23,7 @@ impl Input for KbContext {
 				input += &word;
 			}
 			if key != ' ' {
+				input += " ";
 				input += &key.to_string();
 			}
 
