@@ -77,6 +77,8 @@ impl Input for Key8Context {
 	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> String {
 		let key = Key8::from(key);
 
+		// todo: insert mode into preview
+
 		if key.is_switch() {
 			if self.mode_cycling || self.mode == Default::default() {
 				self.mode = self.mode.next();

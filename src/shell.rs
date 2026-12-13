@@ -4,7 +4,7 @@ use console::Style;
 use crate::commands::Command;
 use crate::commands::echo::Echo;
 use crate::dict::Dict;
-use crate::input::{self, Input, InputContext};
+use crate::input::{Input, InputContext};
 use crate::parser::{self, Category, Token};
 
 // todo: read config from JSON file
@@ -94,9 +94,8 @@ impl Shell {
 		let response = self.format(&msg.response, &normal);
 		let input = self.format(&format!("${}|", self.input), &on_gray);
 		let input_preview = self.format(&format!("_{}", self.input_preview), &gray);
-		let mode = self.format("nasin mute", &normal);
 
-		format!("{index}{command}\n{response}\n{input}{input_preview}\n{mode}")
+		format!("{index}{command}\n{response}\n{input}{input_preview}")
 		// todo: insert global state, like current dir etc
 		// todo: create cursor
 	}
