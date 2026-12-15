@@ -10,7 +10,7 @@ use crate::parser::{self, Category, Token};
 // todo: read config from JSON file
 #[derive(Debug, Default)]
 pub struct ShellConfig {
-	pub output_sitelen: bool,
+	pub output_latin: bool,
 	pub input_key8: bool,
 }
 
@@ -105,7 +105,7 @@ impl Shell {
 
 		use Category::*;
 		// todo: proper context-based spacing
-		let output = if config.output_sitelen {
+		let output = if !config.output_latin {
 			text.lines()
 				.map(|line| {
 					let tokens = parser::parse(line);

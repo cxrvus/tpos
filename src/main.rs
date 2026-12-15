@@ -13,7 +13,7 @@ fn main() {
 	let args: Vec<String> = std::env::args().collect();
 
 	let config = ShellConfig {
-		output_sitelen: args.contains(&"-s".to_owned()),
+		output_latin: args.contains(&"-l".to_owned()),
 		input_key8: args.contains(&"-k".to_owned()),
 	};
 
