@@ -1,6 +1,8 @@
+use std::fmt::{Display, Formatter, Write};
+
 use crate::{dict::Dict, input::Input};
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
 #[rustfmt::skip]
 pub enum Key8Mode {
 	#[default]
@@ -16,6 +18,19 @@ impl Key8Mode {
 			Key8Mode::Num => Key8Mode::Abc,
 			Key8Mode::Abc => Default::default(),
 		}
+	}
+}
+
+const MODES: [Key8Mode; 4] = [Key8Mode::Tp, Key8Mode::Sym, Key8Mode::Num, Key8Mode::Abc];
+
+impl Display for Key8Mode {
+	fn fmt(&self, fmt: &mut Formatter<'_>) -> std::fmt::Result {
+		fmt.write_str(match self {
+			Key8Mode::Tp => "pona",
+			Key8Mode::Sym => "namako",
+			Key8Mode::Num => "nanpa",
+			Key8Mode::Abc => "suli",
+		})
 	}
 }
 
@@ -73,19 +88,32 @@ pub struct Key8Context {
 	key_buffer: Vec<Key8>,
 }
 
+fn select(values: Vec<String>, index: usize) -> String {
+	values
+		.iter()
+		.enumerate()
+		.map(|(i, x)| {
+			let prefix = if i == index { "ni" } else { "" };
+			format!("{prefix} {x}")
+		})
+		.collect()
+}
+
 impl Input for Key8Context {
 	fn input(&mut self, dict: &Dict, input_preview: &mut String, key: char) -> String {
 		let key = Key8::from(key);
 
-		// todo: insert mode into preview
-
 		if key.is_switch() {
-			if self.mode_cycling || self.mode == Default::default() {
+			if self.mode_cycling {
 				self.mode = self.mode.next();
-				self.mode_cycling = true;
 			} else {
 				self.mode = Default::default();
+				self.mode_cycling = true;
 			}
+
+			let mode_names = MODES.iter().map(|x| x.to_string()).collect();
+			let mode_index = MODES.iter().position(|&x| x == self.mode).unwrap();
+			*input_preview = select(mode_names, mode_index);
 
 			return "".into();
 		} else {
@@ -100,7 +128,7 @@ impl Input for Key8Context {
 				} else if key.is_space() {
 					let keys = self.key_buffer.clone();
 
-					input_preview.clear();
+					*input_preview = format!("nasin {}", self.mode);
 					self.key_buffer.clear();
 
 					if let Some(word) = dict.decode_key8(&keys) {
