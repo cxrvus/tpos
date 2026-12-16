@@ -17,15 +17,17 @@ pub struct ShellConfig {
 #[derive(Debug, Default, Clone)]
 pub struct Message {
 	command: String,
-	response: String,
+	response: Option<String>,
 }
 
 impl Message {
 	fn start_up() -> Self {
 		Self {
 			command: "tomo".into(),
-			response: "o kama pona tawa ilo sona ni\no sitelen e te seme to tawa jo pi pana sona a"
-				.into(),
+			response: Some(
+				"o kama pona tawa ilo sona ni\no sitelen e te seme to tawa jo pi pana sona a"
+					.into(),
+			),
 		}
 	}
 }
@@ -79,7 +81,13 @@ impl Shell {
 
 	pub fn output(&self) -> String {
 		let msg = self.history.last().cloned().unwrap_or_default();
-		let msg_count = self.history.len();
+
+		let response = self
+			.history
+			.iter()
+			.rev()
+			.find_map(|x| x.response.clone())
+			.unwrap_or("ala".into());
 
 		let normal = Style::new();
 		let gray = Style::new().black().bright();
@@ -89,13 +97,12 @@ impl Shell {
 		let input = self.input.join(" ");
 
 		// todo: insert proper input mode indicator
-		let index = self.format(&format!("nanpa {msg_count:02} la | "), &white);
-		let command = self.format(&msg.command, &white);
-		let response = self.format(&msg.response, &normal);
+		let command = self.format(&format!("{}|", msg.command), &white);
+		let response = self.format(&response, &normal);
 		let input = self.format(&format!("${input}|"), &on_gray);
 		let input_preview = self.format(&format!("_{}", self.input_preview), &gray);
 
-		format!("{index}{command}\n{response}\n{input}{input_preview}")
+		format!("{command}\n{response}\n{input}{input_preview}")
 		// todo: insert global state, like current dir etc
 		// todo: create cursor
 	}
