@@ -14,22 +14,29 @@ pub struct ShellConfig {
 	pub input_key8: bool,
 }
 
-#[derive(Debug, Default, Clone)]
-pub struct Message {
+#[derive(Debug, Clone)]
+pub struct CommandLog {
 	command: String,
-	response: Option<String>,
+	response: Result<String, String>,
 }
 
-impl Message {
-	fn start_up() -> Self {
+impl CommandLog {
+	fn welcome() -> Self {
 		Self {
-			command: "tomo".into(),
-			response: Some(
-				"o kama pona tawa ilo sona ni\no sitelen e te seme to tawa jo pi pana sona a"
-					.into(),
+			command: "open".into(),
+			response: Ok(
+				"o kama pona tawa ilo sona ni\no sitelen e te seme to tawa kama sona a".into(),
 			),
 		}
 	}
+}
+
+#[derive(Debug, Default)]
+pub struct Editor {
+	active: bool,
+	path: String,
+	content: String,
+	line: usize,
 }
 
 #[derive(Debug, Default)]
@@ -39,19 +46,20 @@ pub struct Shell {
 	input_context: InputContext,
 	dict: Dict,
 
-	// Display
+	// Input
 	cursor_pos: usize,
 	input: Vec<String>,
 	input_preview: String,
 
-	history: Vec<Message>,
+	// Actions
+	editor: Editor,
+	history: Vec<CommandLog>,
 }
 
 impl Shell {
 	pub fn new(config: ShellConfig) -> Self {
 		Self {
 			config,
-			history: vec![Message::start_up()],
 			..Default::default()
 		}
 	}
@@ -80,31 +88,27 @@ impl Shell {
 	}
 
 	pub fn output(&self) -> String {
-		let msg = self.history.last().cloned().unwrap_or_default();
-
-		let response = self
-			.history
-			.iter()
-			.rev()
-			.find_map(|x| x.response.clone())
-			.unwrap_or("ala".into());
-
-		let normal = Style::new();
 		let gray = Style::new().black().bright();
 		let on_gray = Style::new().on_black().on_bright();
-		let white = Style::new().black().on_white().on_bright();
 
-		let input = self.input.join(" ");
+		let print = if self.editor.active {
+			todo!("implement editor!")
+		} else if let Some(log) = self.history.last() {
+			self.format_log(log)
+		} else {
+			self.format_log(&CommandLog::welcome())
+		};
 
 		// todo: insert proper input mode indicator
-		let command = self.format(&format!("{}|", msg.command), &white);
-		let response = self.format(&response, &normal);
+		let input = self.input.join(" ");
 		let input = self.format(&format!("${input}|"), &on_gray);
 		let input_preview = self.format(&format!("_{}", self.input_preview), &gray);
 
-		format!("{command}\n{response}\n{input}{input_preview}")
+		let read = format!("{input}{input_preview}");
 		// todo: insert global state, like current dir etc
 		// todo: create cursor
+
+		format!("{print}\n{read}")
 	}
 
 	fn format(&self, text: &str, style: &Style) -> String {
@@ -138,5 +142,30 @@ impl Shell {
 		};
 
 		style.apply_to(output).to_string()
+	}
+
+	fn format_log(&self, log: &CommandLog) -> String {
+		let white = Style::new().black().on_white().on_bright();
+		let red = Style::new().red();
+
+		let response = match &log.response {
+			Ok(msg) => msg,
+			Err(msg) => msg,
+		};
+
+		let error_indicator = if log.response.is_err() {
+			let text = "ilo ni li pakala tan ni:\n";
+			let fmt = self.format(text, &red);
+			fmt + "\n"
+		} else {
+			"".into()
+		};
+
+		let command = self.format(
+			&format!("toki nanpa {}: {}", self.history.len(), log.command),
+			&white,
+		);
+		let response = self.format(response, &Style::new());
+		format!("{command}\n{error_indicator}{response}")
 	}
 }
