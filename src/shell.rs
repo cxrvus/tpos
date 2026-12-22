@@ -115,25 +115,42 @@ impl Shell {
 		let Self { config, dict, .. } = &self;
 
 		use Category::*;
-		// todo: proper context-based spacing
 		let output = if !config.output_latin {
 			text.lines()
 				.map(|line| {
-					let tokens = parser::parse(line);
+					let mut fmt_line = String::new();
 
-					tokens
-						.iter()
-						.map(|Token { category, content }| match category {
-							Some(category) => match category {
-								Word => dict.encode_sitelen(content).unwrap_or(content.into()),
-								Punctuation => dict.encode_sitelen(content).unwrap(),
-								OtherText | LineBreak => content.into(),
+					for Token { category, content } in parser::parse(line) {
+						let prepend_space = match fmt_line.chars().count().is_multiple_of(2) {
+							true => false,
+							false => matches!(category, Some(Word)),
+						};
+
+						let append_space = matches!(category, Some(Word | Punctuation | OtherText));
+
+						let token = match category {
+							Some(ref category) => match category {
+								Word => dict.encode_sitelen(&content).unwrap_or(content),
+								Punctuation => dict.encode_sitelen(&content).unwrap(),
+								OtherText => content,
 								Hidden => "".into(),
+								LineBreak => unreachable!(),
 							},
-							None => content.into(), // idea: mark as error
-						})
-						.collect::<Vec<_>>()
-						.join(" ")
+							None => content, // idea: mark as error
+						};
+
+						if prepend_space {
+							fmt_line += " ";
+						}
+
+						fmt_line += &token;
+
+						if append_space {
+							fmt_line += " ";
+						}
+					}
+
+					fmt_line
 				})
 				.collect::<Vec<_>>()
 				.join("\n")
@@ -162,7 +179,7 @@ impl Shell {
 		};
 
 		let command = self.format(
-			&format!("toki nanpa {}: {}", self.history.len(), log.command),
+			&format!("toki nanpa {} : {}", self.history.len(), log.command),
 			&white,
 		);
 		let response = self.format(response, &Style::new());
