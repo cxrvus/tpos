@@ -94,12 +94,13 @@ const ALT_WORDS: [(&str, (&str, &str)); 8] = [
 	("sewil", ("sewi1", "\u{F198C}")),
 ];
 
-const PUNCTUATION: [(&str, &str); 5] = [
+const PUNCTUATION: [(&str, &str); 6] = [
 	("[", "\u{F1990}"),
 	("]", "\u{F1991}"),
+	(".", "\u{F199C}"),
 	(":", "\u{F199D}"),
-	("|", "\u{3000}"),
-	("\t", "\u{3000}\u{3000}"),
+	("|", " "),
+	("\t", "   "),
 ];
 
 const WORDS: [(&str, &str); 159] = [

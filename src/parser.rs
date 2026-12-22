@@ -9,7 +9,7 @@ pub enum Category {
 	#[regex(r"[A_Z0-9]+")]
 	OtherText,
 
-	#[regex(r"[\[\]:|\t]")]
+	#[regex(r"[\[\]|\.|:|\t]")]
 	Punctuation,
 
 	#[regex(r"[()+-]")]
