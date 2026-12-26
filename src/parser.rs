@@ -6,8 +6,8 @@ pub enum Category {
 	#[regex(r"[a-z]+[0-9]?")]
 	Word,
 
-	#[regex(r"[A_Z0-9]+")]
-	OtherText,
+	#[regex(r"[A_Z0-9]")]
+	Other,
 
 	#[regex(r"[\[\]|\.|:|\t]")]
 	Punctuation,

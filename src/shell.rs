@@ -126,13 +126,13 @@ impl Shell {
 							false => matches!(category, Some(Word)),
 						};
 
-						let append_space = matches!(category, Some(Word | Punctuation | OtherText));
+						let append_space = matches!(category, Some(Word | Punctuation | Other));
 
 						let token = match category {
 							Some(ref category) => match category {
 								Word => dict.encode_sitelen(&content).unwrap_or(content),
 								Punctuation => dict.encode_sitelen(&content).unwrap(),
-								OtherText => content,
+								Other => content,
 								Hidden => "".into(),
 								LineBreak => unreachable!(),
 							},
