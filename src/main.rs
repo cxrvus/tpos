@@ -1,6 +1,5 @@
 mod commands;
 mod dict;
-mod input;
 mod parser;
 mod shell;
 
@@ -14,7 +13,7 @@ fn main() {
 
 	let config = ShellConfig {
 		output_latin: args.contains(&"-l".to_owned()),
-		input_key8: args.contains(&"-k".to_owned()),
+		input_numpad: args.contains(&"-k".to_owned()),
 	};
 
 	let term = Term::stdout();
@@ -25,8 +24,8 @@ fn main() {
 	println!("{}", shell.output());
 
 	loop {
-		let ch = term.read_char().unwrap();
-		let output = shell.eval(ch);
+		let key = term.read_key().unwrap();
+		let output = shell.eval(&key);
 
 		Term::stdout().clear_screen().unwrap();
 		println!("{output}");

@@ -1,92 +1,9 @@
-use anyhow::{Result, bail};
 use console::Style;
 
-use crate::commands::Command;
-use crate::commands::echo::Echo;
-use crate::dict::Dict;
-use crate::input::{Input, InputContext};
 use crate::parser::{self, Category, Token};
-
-// todo: read config from JSON file
-#[derive(Debug, Default)]
-pub struct ShellConfig {
-	pub output_latin: bool,
-	pub input_key8: bool,
-}
-
-#[derive(Debug, Clone)]
-pub struct CommandLog {
-	command: String,
-	response: Result<String, String>,
-}
-
-impl CommandLog {
-	fn welcome() -> Self {
-		Self {
-			command: "open".into(),
-			response: Ok(
-				"o kama pona tawa ilo sona ni\no sitelen e te seme to tawa kama sona a".into(),
-			),
-		}
-	}
-}
-
-#[derive(Debug, Default)]
-pub struct Editor {
-	active: bool,
-	path: String,
-	content: String,
-	line: usize,
-}
-
-#[derive(Debug, Default)]
-pub struct Shell {
-	// Setup
-	config: ShellConfig,
-	input_context: InputContext,
-	dict: Dict,
-
-	// Input
-	cursor_pos: usize,
-	input: Vec<String>,
-	input_preview: String,
-
-	// Actions
-	editor: Editor,
-	history: Vec<CommandLog>,
-}
+use crate::shell::{CommandLog, Shell};
 
 impl Shell {
-	pub fn new(config: ShellConfig) -> Self {
-		Self {
-			config,
-			..Default::default()
-		}
-	}
-
-	pub fn eval(&mut self, ch: char) -> String {
-		// todo: read key instead of char
-		let submitted_input = self
-			.input_context
-			.input(&self.dict, &mut self.input_preview, ch);
-
-		if !submitted_input.is_empty() {
-			self.input.push(submitted_input);
-		}
-
-		self.output()
-	}
-
-	pub fn run_command(&mut self, command: &str, input: &str) -> Result<String> {
-		let command = match command {
-			"jasima" => Echo,
-			// todo: more commands
-			_ => bail!("ilo li lon ala"),
-		};
-
-		command.run(input)
-	}
-
 	pub fn output(&self) -> String {
 		let gray = Style::new().black().bright();
 		let on_gray = Style::new().on_black().on_bright();
@@ -99,9 +16,7 @@ impl Shell {
 			self.format_log(&CommandLog::welcome())
 		};
 
-		// todo: insert proper input mode indicator
-		let input = self.input.join(" ");
-		let input = self.format(&format!("${input}|"), &on_gray);
+		let input = self.format(&format!("${}|", self.input), &on_gray);
 		let input_preview = self.format(&format!("_{}", self.input_preview), &gray);
 
 		let read = format!("{input}{input_preview}");

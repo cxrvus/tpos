@@ -1,17 +1,18 @@
 use std::collections::HashMap;
 
-use crate::input::key8::Key8;
+const KEY_6: &str = "aeioul";
+const KEY_DICT: [&str; 6] = ["ap", "ens", "ijm", "okt", "uw", "l"];
 
 #[derive(Debug)]
 pub struct Dict {
-	entries_key8: HashMap<Vec<Key8>, String>,
+	entries_key6: HashMap<String, String>,
 	entries_sitelen: HashMap<String, String>,
 }
 
 impl Default for Dict {
 	fn default() -> Self {
 		let mut dict = Self {
-			entries_key8: HashMap::new(),
+			entries_key6: HashMap::new(),
 			entries_sitelen: HashMap::new(),
 		};
 
@@ -20,11 +21,11 @@ impl Default for Dict {
 			.filter(|w| !"0123456790".contains(w.0.chars().last().unwrap()));
 
 		for (latin, _sitelen) in standard_words {
-			dict.insert_word_key8(latin, latin);
+			dict.insert_word_key6(latin, latin);
 		}
 
 		for (code, (latin, _sitelen)) in ALT_WORDS {
-			dict.insert_word_key8(code, latin);
+			dict.insert_word_key6(code, latin);
 		}
 
 		for (latin, sitelen) in PUNCTUATION {
@@ -48,26 +49,27 @@ impl Dict {
 		self.entries_sitelen.get(latin).cloned()
 	}
 
-	pub fn decode_key8(&self, keys: &[Key8]) -> Option<String> {
-		self.entries_key8.get(keys).cloned()
+	pub fn decode_key6(&self, keys: &String) -> Option<String> {
+		self.entries_key6.get(keys).cloned()
 	}
 
 	pub fn is_word(&self, word: &str) -> bool {
 		self.entries_sitelen.contains_key(word)
 	}
 
-	fn insert_word_key8(&mut self, code: &str, latin: &str) {
+	fn insert_word_key6(&mut self, code: &str, latin: &str) {
 		let keys = code
 			.chars()
 			.map(|ch| {
-				KEYS.iter()
-					.position(|chars| chars.contains(ch))
-					.map(|x| Key8::from(x as u8))
+				KEY_DICT
+					.iter()
+					.find(|chars| chars.contains(ch))
+					.and_then(|x| x.chars().next())
 					.unwrap_or_else(|| panic!("invalid character found in word code: '{}'", code))
 			})
-			.collect::<Vec<_>>();
+			.collect::<String>();
 
-		if let Some(dupe) = self.entries_key8.insert(keys, latin.into()) {
+		if let Some(dupe) = self.entries_key6.insert(keys, latin.into()) {
 			panic!("duplicate dictionary entry for word: '{}'", dupe);
 		}
 	}
@@ -78,8 +80,6 @@ impl Dict {
 		}
 	}
 }
-
-const KEYS: [&str; 6] = ["ap", "ens", "ijm", "okt", "uw", "l"];
 
 const ALT_WORDS: [(&str, (&str, &str)); 8] = [
 	// conflict words:
