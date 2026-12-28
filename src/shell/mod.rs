@@ -40,21 +40,22 @@ pub struct Editor {
 
 #[derive(Debug, Default)]
 pub struct Shell {
-	// Setup
+	// setup
 	config: ShellConfig,
 	dict: Dict,
 
-	// Input
-	cursor_pos: usize,
-	input: String,
+	// input
+	input: String,        // before cursor
+	input_end: Vec<char>, // after cursor, reversed
 
+	// sub-input
 	input_buffer: String,
-	input_preview: String,
 	input_mode: u8,
 	input_mode_cycling: bool,
 
-	// Actions
+	// actions
 	editor: Editor,
+	// todo: turn history into file
 	history: Vec<CommandLog>,
 }
 
@@ -71,30 +72,48 @@ impl Shell {
 
 		match key {
 			// navigation
-			// todo: move cursor
-			ArrowLeft => todo!(),
-			ArrowRight => todo!(),
-			ArrowUp => todo!(),
-			ArrowDown => todo!(),
-			Home => todo!(),
-			End => todo!(),
+			// todo: when TP, apply to whole words only
+			ArrowLeft => {
+				if let Some(x) = self.input.pop() {
+					self.input_end.push(x);
+				}
+			}
+			ArrowRight => {
+				if let Some(x) = self.input_end.pop() {
+					self.input.push(x);
+				}
+			}
 
-			// todo: change active line
-			PageUp => todo!(),
-			PageDown => todo!(),
+			Home => self.input_end.extend(self.input.chars().rev()),
+			End => self.input += self.input_end.iter().rev().collect::<String>().as_str(),
 
 			// deletion
-			Backspace => todo!(),
-			Del => todo!(),
+			Del => _ = self.input_end.pop(),
+
+			Backspace => {
+				if !self.input_buffer.is_empty() {
+					self.input_buffer.pop();
+				} else {
+					self.input.pop();
+				}
+			}
+
+			// todo: command history
+			ArrowUp => {}
+			ArrowDown => {}
+
+			// todo: change active line
+			PageUp => {}
+			PageDown => {}
 
 			// other
 			CtrlC => std::process::exit(0),
-			Char(ch) => todo!("send char"),
-			Tab => todo!("send tab char"),
-			Enter => todo!("submit"),
+			Char(ch) => self.numpad_input(*ch),
+			Tab => self.numpad_input('\t'),
+			Enter => {} // TODO: submit
 
 			Escape | Alt | Insert | BackTab | Shift => {}
-			_ => todo!("handle unknown input"),
+			_ => {}
 		}
 
 		self.output()

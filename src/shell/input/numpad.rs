@@ -1,6 +1,6 @@
 use crate::shell::Shell;
 
-const MODES: [&str; 2] = ["sitelen", "nanpa"];
+pub const MODES: [&str; 2] = ["sitelen", "nanpa"];
 
 fn num_key_to_letter(value: char) -> Option<char> {
 	Some(match value {
@@ -15,7 +15,7 @@ fn num_key_to_letter(value: char) -> Option<char> {
 }
 
 impl Shell {
-	pub fn input(&mut self, ch: char) {
+	pub fn numpad_input(&mut self, ch: char) {
 		if ch == '*' {
 			if self.input_mode_cycling {
 				self.input_mode += 1;
@@ -25,14 +25,11 @@ impl Shell {
 			}
 
 			self.input_buffer.clear();
-			self.input_preview = format!("nasin {}", MODES[self.input_mode as usize]);
-
 			self.input_mode_cycling = true;
 
 			return;
 		} else {
 			self.input_mode_cycling = false;
-			self.input_preview.clear();
 		}
 
 		match self.input_mode {
@@ -42,13 +39,6 @@ impl Shell {
 				'1'..='6' => {
 					let letter = num_key_to_letter(ch).unwrap();
 					self.input_buffer.push(letter);
-
-					self.input_preview =
-						if let Some(word) = self.dict.decode_key6(&self.input_buffer) {
-							word
-						} else {
-							self.input_buffer.clone()
-						}
 				}
 
 				'7'..='9' => {
@@ -60,7 +50,7 @@ impl Shell {
 					if self.input_buffer.is_empty() {
 						let last_char = self.input.chars().last().unwrap_or_default();
 
-						if matches!(last_char, ' ' | '|') {
+						if let ' ' | '|' = last_char {
 							self.input += "|";
 						}
 					} else {
@@ -69,7 +59,6 @@ impl Shell {
 							self.input += " ";
 
 							self.input_buffer.clear();
-							self.input_preview.clear();
 						}
 					}
 				}
@@ -104,12 +93,15 @@ impl Shell {
 			},
 
 			// NUM
-			1 => match ch {
-				'0'..='9' => self.input.push(ch),
-				// todo: handle NUM punctuation: /=\s, +=+, -=-, .=.
-				_ => {}
-			},
+			// todo: handle NUM punctuation: /=\s, +=+, -=-, .=.
+			1 => {
+				if let '0'..='9' = ch {
+					self.input.push(ch)
+				}
+			}
 
+			// todo: SYM
+			//
 			_ => unreachable!(),
 		}
 	}

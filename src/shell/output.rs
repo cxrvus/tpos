@@ -1,12 +1,14 @@
 use console::Style;
 
 use crate::parser::{self, Category, Token};
+use crate::shell::input::numpad::MODES;
 use crate::shell::{CommandLog, Shell};
 
 impl Shell {
 	pub fn output(&self) -> String {
 		let gray = Style::new().black().bright();
 		let on_gray = Style::new().on_black().on_bright();
+		// todo: create style for selected line
 
 		let print = if self.editor.active {
 			todo!("implement editor!")
@@ -16,12 +18,21 @@ impl Shell {
 			self.format_log(&CommandLog::welcome())
 		};
 
-		let input = self.format(&format!("${}|", self.input), &on_gray);
-		let input_preview = self.format(&format!("_{}", self.input_preview), &gray);
+		let input_end: String = self.input_end.iter().rev().collect();
+		let input_preview = if let Some(word) = self.dict.decode_key6(&self.input_buffer) {
+			word
+		} else if self.input_mode_cycling {
+			format!("nasin {}", MODES[self.input_mode as usize])
+		} else {
+			self.input_buffer.clone()
+		};
 
-		let read = format!("{input}{input_preview}");
+		let input = self.format(&self.input, &on_gray);
+		let input_end = self.format(&input_end, &on_gray);
+		let cursor = self.format(&format!("_{}", input_preview), &gray);
+
+		let read = format!("{input}{cursor}{input_end}");
 		// todo: insert global state, like current dir etc
-		// todo: create cursor
 
 		format!("{print}\n{read}")
 	}
