@@ -2,17 +2,6 @@ use crate::shell::Shell;
 
 const MODES: [&str; 2] = ["sitelen", "nanpa"];
 
-fn select(values: Vec<String>, index: usize) -> String {
-	values
-		.iter()
-		.enumerate()
-		.map(|(i, x)| {
-			let prefix = if i == index { "ni" } else { "" };
-			format!("{prefix} {x}")
-		})
-		.collect()
-}
-
 fn num_key_to_letter(value: char) -> Option<char> {
 	Some(match value {
 		'4' => 'a',

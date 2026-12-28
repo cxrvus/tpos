@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 
-const KEY_6: &str = "aeioul";
 const KEY_DICT: [&str; 6] = ["ap", "ens", "ijm", "okt", "uw", "l"];
 
 #[derive(Debug)]

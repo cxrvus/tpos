@@ -1,4 +1,3 @@
-mod commands;
 mod dict;
 mod parser;
 mod shell;

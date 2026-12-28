@@ -1,11 +1,9 @@
 mod input;
 mod output;
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use console::Key;
 
-use crate::commands::Command;
-use crate::commands::echo::Echo;
 use crate::dict::Dict;
 
 // todo: read config from JSON file
@@ -100,15 +98,5 @@ impl Shell {
 		}
 
 		self.output()
-	}
-
-	pub fn run_command(&mut self, command: &str, input: &str) -> Result<String> {
-		let command = match command {
-			"jasima" => Echo,
-			// todo: more commands
-			_ => bail!("ilo li lon ala"),
-		};
-
-		command.run(input)
 	}
 }
