@@ -45,8 +45,8 @@ pub struct Shell {
 	dict: Dict,
 
 	// input
-	input: String,        // before cursor
-	input_end: Vec<char>, // after cursor, reversed
+	input: Vec<String>,     // before cursor
+	input_end: Vec<String>, // after cursor, reversed
 
 	// sub-input
 	input_buffer: String,
@@ -84,8 +84,8 @@ impl Shell {
 				}
 			}
 
-			Home => self.input_end.extend(self.input.chars().rev()),
-			End => self.input += self.input_end.iter().rev().collect::<String>().as_str(),
+			Home => self.input_end.extend(self.input.drain(..).rev()),
+			End => self.input.extend(self.input_end.drain(..).rev()),
 
 			// deletion
 			Del => _ = self.input_end.pop(),

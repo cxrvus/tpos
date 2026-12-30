@@ -18,7 +18,16 @@ impl Shell {
 			self.format_log(&CommandLog::welcome())
 		};
 
-		let input_end: String = self.input_end.iter().rev().collect();
+		let input = self.input.join(" ");
+
+		let input_end: String = self
+			.input_end
+			.clone()
+			.into_iter()
+			.rev()
+			.collect::<Vec<_>>()
+			.join(" ");
+
 		let input_preview = if let Some(word) = self.dict.decode_key6(&self.input_buffer) {
 			word
 		} else if self.input_mode_cycling {
@@ -27,7 +36,7 @@ impl Shell {
 			self.input_buffer.clone()
 		};
 
-		let input = self.format(&self.input, &on_gray);
+		let input = self.format(&input, &on_gray);
 		let input_end = self.format(&input_end, &on_gray);
 		let cursor = self.format(&format!("_{}", input_preview), &gray);
 

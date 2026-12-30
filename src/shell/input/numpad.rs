@@ -48,45 +48,35 @@ impl Shell {
 				// space
 				'0' => {
 					if self.input_buffer.is_empty() {
-						let last_char = self.input.chars().last().unwrap_or_default();
-
-						if let ' ' | '|' = last_char {
-							self.input += "|";
-						}
-					} else {
-						if let Some(word) = self.dict.decode_key6(&self.input_buffer) {
-							self.input += &word;
-							self.input += " ";
-
-							self.input_buffer.clear();
-						}
+						self.input.push("|".into());
+					} else if let Some(word) = self.dict.decode_key6(&self.input_buffer) {
+						self.input.push(word);
+						self.input_buffer.clear();
 					}
 				}
 
 				// punctuation
 				'/' => {
-					self.input = self.input.trim_end_matches(' ').to_owned();
-					self.input += ", ";
+					self.input.push(",".into());
 				}
 				'-' => {
-					self.input = self.input.trim_end_matches(' ').to_owned();
-					self.input += "] ";
+					self.input.push("]".into());
 				}
 				'.' => {
-					self.input = self.input.trim_end_matches(' ').to_owned();
+					let last_token = self.input.last().map(|x| x.as_str());
 
-					if self.input.ends_with(":") {
+					if let Some(".") = last_token {
 						self.input.pop();
-						self.input += "... ";
-					} else if self.input.ends_with(".") && !self.input.ends_with("...") {
-						self.input += ": ";
+						self.input.push(":".into());
+					} else if let Some(":") = last_token {
+						self.input.pop();
+						self.input.push("...".into());
 					} else {
-						self.input += ". ";
+						self.input.push(".".into());
 					}
 				}
 				'+' => {
-					self.input = self.input.trim_end_matches(' ').to_owned();
-					self.input += " [";
+					self.input.push("[".into());
 				}
 
 				_ => {}
@@ -96,7 +86,7 @@ impl Shell {
 			// todo: handle NUM punctuation: /=\s, +=+, -=-, .=.
 			1 => {
 				if let '0'..='9' = ch {
-					self.input.push(ch)
+					self.input.push(ch.into())
 				}
 			}
 
