@@ -83,15 +83,14 @@ impl Shell {
 			},
 
 			// NUM
-			// todo: handle NUM punctuation: /=\s, +=+, -=-, .=.
 			1 => {
+				// todo: append to previous token
+				// todo: / = \s
 				if let '0'..='9' = ch {
 					self.input.push(ch.into())
 				}
 			}
 
-			// todo: SYM
-			//
 			_ => unreachable!(),
 		}
 	}
