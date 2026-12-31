@@ -70,7 +70,7 @@ impl Shell {
 						self.input.push(":".into());
 					} else if let Some(":") = last_token {
 						self.input.pop();
-						self.input.push("...".into());
+						self.input.extend([".".into(), ".".into(), ".".into()]);
 					} else {
 						self.input.push(".".into());
 					}

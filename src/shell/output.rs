@@ -49,49 +49,39 @@ impl Shell {
 	fn format(&self, text: &str, style: &Style) -> String {
 		let Self { config, dict, .. } = &self;
 
-		use Category::*;
-		let output = if !config.output_latin {
-			text.lines()
-				.map(|line| {
-					let mut fmt_line = String::new();
+		let output = text
+			.lines()
+			.map(|line| {
+				let mut fmt_line = String::new();
 
-					for Token { category, content } in parser::parse(line) {
-						let prepend_space = match fmt_line.chars().count().is_multiple_of(2) {
-							true => false,
-							false => matches!(category, Some(Word)),
+				for token in parser::parse(line).iter().map(|x| &x.content) {
+					if !config.output_latin {
+						if let Some(sitelen) = dict.encode_sitelen(token) {
+							fmt_line += &sitelen;
+							fmt_line.push(' ');
+						} else {
+							for ch in token.chars() {
+								fmt_line.push(ch);
+								fmt_line.push(' ');
+							}
 						};
-
-						let append_space = matches!(category, Some(Word | Punctuation | Other));
-
-						let token = match category {
-							Some(ref category) => match category {
-								Word => dict.encode_sitelen(&content).unwrap_or(content),
-								Punctuation => dict.encode_sitelen(&content).unwrap(),
-								Other => content,
-								Hidden => "".into(),
-								LineBreak => unreachable!(),
-							},
-							None => content, // idea: mark as error
-						};
-
-						if prepend_space {
-							fmt_line += " ";
+					} else {
+						if matches!(token.as_str(), "." | ":" | "," | "]") {
+							fmt_line = fmt_line.trim_matches(' ').to_owned();
+						} else {
+							fmt_line += token;
 						}
 
-						fmt_line += &token;
-
-						if append_space {
+						if token != "[" {
 							fmt_line += " ";
 						}
 					}
+				}
 
-					fmt_line
-				})
-				.collect::<Vec<_>>()
-				.join("\n")
-		} else {
-			text.to_owned()
-		};
+				fmt_line
+			})
+			.collect::<Vec<_>>()
+			.join("\n");
 
 		style.apply_to(output).to_string()
 	}

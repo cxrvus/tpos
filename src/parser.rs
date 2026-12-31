@@ -4,10 +4,13 @@ use logos::Logos;
 #[logos(skip r"[ ]+")] // Ignore this regex pattern between tokens
 pub enum Category {
 	#[regex(r"[a-z]+[0-9]?")]
-	Word,
+	Lowercase,
 
-	#[regex(r"[A_Z0-9]")]
-	Other,
+	#[regex(r"[A_Z]+")]
+	Uppercase,
+
+	#[regex(r"[0-9]+")]
+	Number,
 
 	#[regex(r"[\[\]|\.|:|\t]")]
 	Punctuation,
