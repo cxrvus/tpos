@@ -54,25 +54,27 @@ impl Shell {
 			.map(|line| {
 				let mut fmt_line = String::new();
 
-				for token in parser::parse(line).iter().map(|x| &x.content) {
+				for Token { category, content } in parser::parse(line) {
 					if !config.output_latin {
-						if let Some(sitelen) = dict.encode_sitelen(token) {
+						if let Some(Category::Hidden) = category {
+							continue;
+						} else if let Some(sitelen) = dict.encode_sitelen(&content) {
 							fmt_line += &sitelen;
 							fmt_line.push(' ');
 						} else {
-							for ch in token.chars() {
+							for ch in content.chars() {
 								fmt_line.push(ch);
 								fmt_line.push(' ');
 							}
 						};
 					} else {
-						if matches!(token.as_str(), "." | ":" | "," | "]") {
+						if matches!(content.as_str(), "." | ":" | "," | "]") {
 							fmt_line = fmt_line.trim_matches(' ').to_owned();
 						} else {
-							fmt_line += token;
+							fmt_line += &content;
 						}
 
-						if token != "[" {
+						if content != "[" {
 							fmt_line += " ";
 						}
 					}
